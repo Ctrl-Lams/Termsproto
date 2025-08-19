@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Termsly • Agreements made simple</title>
+  <meta name="description" content="Termsly prototype – generate, share, and e‑sign clear service agreements in your browser." />
+  <style>
+    :root{
+      --bg:#0b0c10; --card:#14161c; --text:#f2f3f7; --muted:#a5adba; --cta:#7c5cff; --cta-2:#22c55e; --accent:#08d1d1; --border:#232631; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{
+      font-family:ui-sans-serif,-apple-system,Segoe UI,Roboto,Inter,Arial;
+      background: radial-gradient(1200px 600px at 70% -10%, rgba(124,92,255,.12), transparent),
+                  radial-gradient(1200px 600px at -10% 20%, rgba(34,197,94,.08), transparent),
+                  var(--bg);
+      color:var(--text);
+    }
+    .container{max-width:980px;margin:0 auto;padding:20px}
+    .nav{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;
+      position:sticky;top:0;background:linear-gradient(to bottom, rgba(11,12,16,.9), rgba(11,12,16,.6));
+      backdrop-filter:blur(6px);z-index:50;border-bottom:1px solid rgba(255,255,255,.06)
+    }
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:28px;height:28px;border-radius:8px;background:conic-gradient(from 180deg,#7c5cff,#22c55e,#08d1d1,#7c5cff);box-shadow:inset 0 0 0 2px rgba(255,255,255,.15),var(--shadow)}
+    .title{font-weight:800;letter-spacing:.2px}
+    .tagline{font-size:12px;color:var(--muted)}
+    .nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .btn{border:1px solid var(--border);background:#0f1116;color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:600;box-shadow:var(--shadow)}
+    .btn.primary{background:linear-gradient(135deg,var(--cta),#6a5ce7);color:#fff;border-color:transparent}
+    .btn.ghost{background:transparent}
+    .btn.warn{background:#f59e0b;color:#0c0d12;border-color:transparent}
+    .input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:#0f1116;color:var(--text);font-size:15px}
+    .stack{display:grid;gap:14px;margin-top:18px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+    .card h2{margin:0 0 8px;font-size:18px}
+    .muted{color:var(--muted)}
+    label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+    textarea{min-height:110px;resize:vertical}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .result{white-space:pre-wrap;background:#0f1116;padding:12px;border-radius:12px;border:1px solid var(--border);min-height:140px}
+    .flags{list-style:none;padding-left:18px}
+    .flag{margin:6px 0;font-size:14px}
+    .flag.bad{color:#fca5a5}
+    .flag.warn{color:#facc15}
+    .flag.good{color:#86efac}
+    .flag .xbtn{margin-left:8px;border:1px solid var(--border);background:transparent;color:var(--text);padding:4px 8px;border-radius:8px;cursor:pointer}
+    .note{font-size:12px;color:var(--muted);margin-top:8px}
+    .badge{padding:2px 8px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--muted)}
+    .footer{text-align:center;font-size:12px;color:var(--muted);margin:20px 0 10px}
+    .divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);margin:8px 0}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--muted)}
+    .hidden{display:none !important}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100}
+    .modal{background:#0f1116;border:1px solid var(--border);border-radius:16px;max-width:680px;width:92%;padding:16px}
+    .modal h3{margin:0 0 8px}
+    .modal pre{white-space:pre-wrap;background:#0b0c10;border:1px solid var(--border);padding:10px;border-radius:10px;max-height:40vh;overflow:auto}
+    .modal .close{float:right;border:1px solid var(--border);background:transparent;color:var(--text);padding:6px 10px;border-radius:8px;cursor:pointer}
+
+    /* Read-only banner */
+    .banner{margin-top:8px}
+    .banner .pill{border-color:#3b82f6;color:#bfdbfe}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="nav">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <div class="title">Termsly</div>
+          <div class="tagline">Agreements made simple</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn ghost" id="btnDemoFill">Demo data</button>
+        <button class="btn primary" id="btnGenerateTop">Generate</button>
+        <button class="btn" id="btnShare">Share link</button>
+        <button class="btn" id="btnInvite">Invite by email</button>
+      </div>
+    </header>
+
+    <div id="roBanner" class="banner hidden">
+      <span class="pill">Viewing a shared contract • read-only</span>
+    </div>
+
+    <div class="stack" id="editStack">
+      <section class="card">
+        <h2>Settings</h2>
+        <p class="muted">Runs entirely in your browser. Your API key is stored locally on your device.</p>
+        <div class="row">
+          <div>
+            <label>OpenAI API key</label>
+            <input id="apiKey" class="input" type="password" placeholder="sk-..." />
+          </div>
+          <div>
+            <label>Model</label>
+            <input id="model" class="input" value="gpt-5" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Jurisdiction</label>
+            <input id="jurisdiction" class="input" placeholder="England & Wales" />
+          </div>
+          <div>
+            <label>Language</label>
+            <select id="lang" class="input">
+              <option value="en-GB" selected>English (UK)</option>
+              <option value="en-US">English (US)</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnSaveSettings">Save settings</button>
+        </div>
+        <div class="note">Tip: You can hit the Generate button in the top-right anytime.</div>
+      </section>
+
+      <section class="card">
+        <h2>Parties & Key Dates</h2>
+        <div class="row">
+          <div>
+            <label>Party A (Client) – name</label>
+            <input id="partyA" class="input" placeholder="Client Ltd" />
+          </div>
+          <div>
+            <label>Party B (Provider) – name</label>
+            <input id="partyB" class="input" placeholder="Provider Name" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Start date</label>
+            <input id="startDate" class="input" type="date" />
+          </div>
+          <div>
+            <label>Delivery date (optional)</label>
+            <input id="endDate" class="input" type="date" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Scope, Presets & Terms</h2>
+
+        <label>Clause preset</label>
+        <div class="row">
+          <select id="preset" class="input">
+            <option value="">Choose a preset…</option>
+            <option value="contractor">Freelance contractor</option>
+            <option value="tutor">Tutor / lessons</option>
+            <option value="designer">Design services</option>
+          </select>
+          <button class="btn" id="btnApplyPreset">Apply preset</button>
+        </div>
+
+        <label>Services / scope</label>
+        <textarea id="services" class="input" placeholder="e.g., Design a 5‑page website incl. homepage, about, services, contact, blog. Deliver Figma mockups + responsive build."></textarea>
+
+        <div class="divider"></div>
+        <div class="row">
+          <div>
+            <label>Payment terms</label>
+            <textarea id="payment" class="input" placeholder="e.g., £800 fixed fee: 50% upfront, 50% on delivery within 7 days of invoice. Late fee 2%/month."></textarea>
+          </div>
+          <div>
+            <label>Milestones (optional)</label>
+            <div class="grid-3">
+              <input id="m1" class="input" placeholder="Milestone 1 – % or £" />
+              <input id="m2" class="input" placeholder="Milestone 2 – % or £" />
+              <input id="m3" class="input" placeholder="Milestone 3 – % or £" />
+            </div>
+            <div class="note">Add short milestone notes like “Design sign‑off – 30%”.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Cancellation / termination (optional)</label>
+            <textarea id="termination" class="input" placeholder="Either party may terminate with 7 days’ notice; client pays for work completed."></textarea>
+          </div>
+          <div>
+            <label>IP & confidentiality (optional)</label>
+            <textarea id="ip" class="input" placeholder="Provider assigns final deliverables to client on full payment; provider may reuse general know‑how. NDA for sensitive info."></textarea>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Liability cap (optional)</label>
+            <input id="liabilityCap" class="input" placeholder="e.g., capped at total fees paid" />
+          </div>
+          <div>
+            <label>Dispute resolution (optional)</label>
+            <input id="dispute" class="input" placeholder="e.g., good‑faith negotiation, then mediation" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div><label><input type="checkbox" id="includeLateFee" /> Include late‑payment clause</label></div>
+          <div><label><input type="checkbox" id="includeChangeControl" checked /> Include change‑control clause</label></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Signatures</h2>
+        <div class="row">
+          <div>
+            <label>Party A signature (typed name)</label>
+            <input id="sigA" class="input" placeholder="Type full name" />
+          </div>
+          <div>
+            <label>Party B signature (typed name)</label>
+            <input id="sigB" class="input" placeholder="Type full name" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Signature date</label>
+            <input id="sigDate" class="input" type="date" />
+          </div>
+          <div class="pill" id="hashBadge">Hash: n/a</div>
+        </div>
+        <div class="row">
+          <div>
+            <label><input type="checkbox" id="consent" /> I agree to sign electronically and accept that my typed name is my signature.</label>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="btnGenerate">Generate contract</button>
+            <button class="btn" id="btnCopy">Copy</button>
+            <button class="btn" id="btnPDF">Download PDF</button>
+            <button class="btn warn" id="btnSign">Sign contract (create audit)</button>
+            <button class="btn" id="btnReceipt">Download receipt</button>
+          </div>
+        </div>
+        <div class="note">The audit captures timestamp, timezone, user agent, and SHA‑256 hash of the final text.</div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Result</h2>
+      <div id="result" class="result" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>Auto checks</h2>
+      <ul id="flags" class="flags"><li class="flag">No checks yet — generate a contract to see flags.</li></ul>
+    </section>
+
+    <section class="card hidden" id="auditCard">
+      <h2>Audit receipt</h2>
+      <pre id="auditPre" class="result"></pre>
+      <div class="note">Keep this with the signed PDF. It proves integrity of the content at signing time.</div>
+    </section>
+
+    <div class="footer">© Termsly prototype • This draft is for information only and is not legal advice.</div>
+  </div>
+
+  <div id="modalHost"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-+0QhHf8XQb3C1tZ0Yw3c+oQ6vX4P4cz3v3QhH9sE2kXzQ5qJ1oIm5mWm5xG3gkE9p9GZ7xUuWw6w1s6GzG4K2w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    const el = id => document.getElementById(id);
+    const modalHost = el('modalHost');
+
+    // --- Helpers ---
+    const pad2 = n => String(n).padStart(2,'0');
+    const localISODate = (d = new Date()) =>
+      `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+
+    function escapeHtml(str){ return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function showModal(title, bodyHtml){
+      modalHost.innerHTML = `
+      <div class="modal-backdrop" id="mb">
+        <div class="modal">
+          <button class="close" onclick="(${closeModal.toString()})()">Close</button>
+          <h3>${escapeHtml(title)}</h3>
+          <pre>${bodyHtml}</pre>
+        </div>
+      </div>`;
+    }
+    function closeModal(){ modalHost.innerHTML=''; }
+
+    // Local storage helpers
+    const LS = {
+      get k(){ return localStorage.getItem('termsly_api_key')||''; },
+      set k(v){ localStorage.setItem('termsly_api_key', v); },
+      get m(){ return localStorage.getItem('termsly_model')||'gpt-5'; },
+      set m(v){ localStorage.setItem('termsly_model', v); },
+      get j(){ return localStorage.getItem('termsly_jurisdiction')||''; },
+      set j(v){ localStorage.setItem('termsly_jurisdiction', v); },
+      get l(){ return localStorage.getItem('termsly_lang')||'en-GB'; },
+      set l(v){ localStorage.setItem('termsly_lang', v); },
+    };
+
+    // Preload saved settings
+    el('apiKey').value = LS.k;
+    el('model').value = LS.m;
+    el('jurisdiction').value = LS.j;
+    el('lang').value = LS.l;
+
+    // Save settings
+    el('btnSaveSettings').addEventListener('click', ()=>{
+      LS.k = el('apiKey').value.trim();
+      LS.m = el('model').value.trim() || 'gpt-5';
+      LS.j = el('jurisdiction').value.trim();
+      LS.l = el('lang').value;
+      alert('Saved');
+    });
+
+    // Top-right buttons
+    el('btnGenerateTop').addEventListener('click', ()=> el('btnGenerate').click());
+    el('btnShare').addEventListener('click', shareLink);
+    el('btnInvite').addEventListener('click', inviteEmail);
+
+    // --- Demo data (fixed local date) ---
+    el('btnDemoFill').addEventListener('click', ()=>{
+      el('partyA').value = 'Client Co. Ltd';
+      el('partyB').value = 'O. Contractor';
+      el('services').value = 'Design and build a responsive 5‑page marketing website with CMS, including accessibility checks and basic SEO.';
+      el('payment').value = '£2,400 fixed fee: 40% upfront, 30% on design sign‑off, 30% on go‑live. Invoices due within 7 days.';
+      el('m1').value = 'Design sign‑off – 30%';
+      el('m2').value = 'Build complete – 30%';
+      el('m3').value = 'Go‑live – 40%';
+      el('termination').value = 'Either party may terminate on 7 days’ notice. Client pays for work completed and non‑recoverable costs.';
+      el('ip').value = 'Provider assigns final deliverables upon full payment. Provider may reuse general know‑how and pre‑existing tools. Both parties keep confidential information secret.';
+      el('liabilityCap').value = 'Liability capped at the total fees paid under this agreement.';
+      el('dispute').value = 'Good‑faith negotiation; if unresolved after 14 days, mediation. Courts of England & Wales have jurisdiction.';
+      el('includeLateFee').checked = true;
+      el('includeChangeControl').checked = true;
+      const todayLocal = localISODate(new Date());
+      el('startDate').value = todayLocal;
+      el('sigDate').value = todayLocal;
+    });
+
+    // --- Presets ---
+    el('btnApplyPreset').addEventListener('click', ()=>{
+      const p = el('preset').value;
+      if(!p) return;
+      const presets = {
+        contractor:{
+          services:'Provide on‑site/remote services as an independent contractor, including agreed tasks, reporting, and deliverables.',
+          payment:'Day rate £250 + VAT if applicable. Invoices weekly in arrears. Payable within 7 days.',
+          milestones:['Kick‑off – 0%','Mid‑engagement review – 50%','Final handover – 50%'],
+          late:true, change:true
+        },
+        tutor:{
+          services:'Deliver 1‑to‑1 tutoring sessions in Maths and Physics (GCSE/AS/A‑Level), provide homework and progress reports.',
+          payment:'£35 per 60‑minute session. Payable in advance per block of 4 sessions. 24‑hour cancellation or session is chargeable.',
+          milestones:['Block booking – 100%'],
+          late:false, change:false
+        },
+        designer:{
+          services:'Research, UX wireframes, UI design and asset handover for a marketing website. Accessibility and responsive considerations included.',
+          payment:'£1,800 fixed fee: 40% deposit, 30% on wireframe sign‑off, 30% on final designs.',
+          milestones:['Wireframe sign‑off – 30%','Visual design – 30%','Final delivery – 40%'],
+          late:true, change:true
+        }
+      };
+      const d = presets[p];
+      if(!d) return;
+      el('services').value = d.services;
+      el('payment').value = d.payment;
+      el('m1').value = d.milestones[0] || '';
+      el('m2').value = d.milestones[1] || '';
+      el('m3').value = d.milestones[2] || '';
+      el('includeLateFee').checked = !!d.late;
+      el('includeChangeControl').checked = !!d.change;
+    });
+
+    // --- Build prompt & OpenAI call ---
+    function buildPrompt() {
+      const milestones = [el('m1').value, el('m2').value, el('m3').value].filter(Boolean);
+      const extras = {
+        includeLateFee: el('includeLateFee').checked,
+        includeChangeControl: el('includeChangeControl').checked,
+        liabilityCap: el('liabilityCap').value.trim(),
+        dispute: el('dispute').value.trim(),
+      };
+      const data = {
+        lang: el('lang').value,
+        jurisdiction: el('jurisdiction').value.trim() || 'England & Wales',
+        partyA: el('partyA').value.trim(),
+        partyB: el('partyB').value.trim(),
+        startDate: el('startDate').value,
+        endDate: el('endDate').value,
+        services: el('services').value.trim(),
+        payment: el('payment').value.trim(),
+        milestones,
+        termination: el('termination').value.trim(),
+        ip: el('ip').value.trim(),
+        extras,
+        signatures: {
+          a: el('sigA').value.trim(),
+          b: el('sigB').value.trim(),
+          date: el('sigDate').value
+        }
+      };
+
+      const system = `You are Termsly, a contract-generation assistant. Draft practical, plain-language service agreements enforceable in the specified jurisdiction.
+- Ensure the four elements of contract formation (offer, acceptance, consideration, intent) are clear in the draft.
+- Sections (numbered): Parties; Definitions (if needed); Scope of Services; Deliverables & Timeline; Client Obligations; Fees & Payment (include milestones if provided); Changes (if requested); IP & Licences; Confidentiality; Warranties & Liability (cap if provided); Term & Termination; Dispute Resolution & Governing Law; Notices; Signatures.
+- Style: concise, neutral, professional. British English when lang=en-GB. Avoid one‑sided terms.
+- If extras.includeLateFee is true, include a balanced late‑payment clause (generic, non‑advisory). If extras.includeChangeControl true, include a short change‑control clause.
+- Include a simple signature block with the provided names and date.
+- Return JSON with keys: contract_text (string), flags (array of {type:'missing'|'ambiguous'|'risky', note:string}).`;
+
+      return { system, user: JSON.stringify(data, null, 2) };
+    }
+
+    async function callOpenAI(payload){
+      const apiKey = el('apiKey').value.trim();
+      if(!apiKey){ alert('Please paste your OpenAI API key.'); throw new Error('No API key'); }
+      const model = (el('model').value.trim() || 'gpt-5');
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
+        body: JSON.stringify({model, temperature:0.2, response_format:{type:'json_object'}, ...payload})
+      });
+      if(!resp.ok){
+        let txt = '';
+        try { txt = await resp.text(); } catch {}
+        throw new Error(txt || ('HTTP ' + resp.status));
+      }
+      const data = await resp.json();
+      return data?.choices?.[0]?.message?.content || '';
+    }
+
+    function setResult(text){ el('result').textContent = text || ''; }
+    function setFlags(flags){
+      const box = el('flags'); box.innerHTML = '';
+      if(!flags || !flags.length){
+        const li = document.createElement('li');
+        li.className = 'flag good';
+        li.textContent = 'No obvious issues detected. Review before sending.';
+        box.appendChild(li); return;
+      }
+      flags.forEach((f, idx)=>{
+        const li = document.createElement('li');
+        li.className = 'flag ' + (f.type==='risky'?'bad':(f.type==='ambiguous'?'warn':''));
+        const txt = document.createElement('span');
+        txt.textContent = `[${f.type}] ${f.note}`;
+        const exp = document.createElement('button');
+        exp.className='xbtn'; exp.textContent='Explain';
+        exp.onclick = ()=> explainFlag(idx);
+        const fix = document.createElement('button');
+        fix.className='xbtn'; fix.textContent='Apply fix';
+        fix.onclick = ()=> applyFix(idx);
+        li.appendChild(txt); li.appendChild(exp); li.appendChild(fix);
+        box.appendChild(li);
+      });
+      window._flags = flags;
+    }
+
+    async function updateHashBadge(text){
+      try{
+        const enc = new TextEncoder();
+        const buf = await crypto.subtle.digest('SHA-256', enc.encode(text));
+        const hex = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+        el('hashBadge').textContent = 'Hash: ' + hex.slice(0,16) + '…';
+        window._lastHash = hex;
+      }catch{}
+    }
+
+    // --- Generate ---
+    async function generate() {
+      const { system, user } = buildPrompt();
+      setResult('Generating…');
+      setFlags([{type:'info', note:'Running checks…'}]);
+      try {
+        const content = await callOpenAI({messages:[{role:'system',content:system},{role:'user',content:user}]});
+        let parsed; try{ parsed = JSON.parse(content); }catch{ parsed = {contract_text: content, flags: []}; }
+        const contract = parsed.contract_text || content;
+        setResult(contract);
+        setFlags(parsed.flags || []);
+        window._lastContract = contract;
+        updateHashBadge(contract);
+      } catch (e) {
+        setResult('Error: ' + (e.message || e));
+        setFlags([{type:'risky', note:'Could not complete generation.'}]);
+      }
+    }
+
+    // Red-flag explainer
+    async function explainFlag(idx){
+      const contract = el('result').textContent || '';
+      const flag = (window._flags||[])[idx];
+      if(!flag){ return; }
+      try{
+        showModal('Explaining…', '<em>Asking GPT for a brief explanation and suggested improvement…</em>');
+        const sys = 'You are a contract reviewer. Briefly explain the risk/ambiguity and propose a concise fix (1–3 sentences) for the given contract and flag. Return JSON {explanation:string,suggested_change:string}.';
+        const usr = JSON.stringify({contract, flag}, null, 2);
+        const content = await callOpenAI({messages:[{role:'system',content:sys},{role:'user',content:usr}]});
+        let parsed; try{ parsed = JSON.parse(content);}catch{ parsed = {explanation: content, suggested_change:''}; }
+        showModal('Flag explainer', escapeHtml(
+`Explanation:
+${parsed.explanation || ''}
+
+Suggested change:
+${parsed.suggested_change || '(none)'}`
+        ));
+      }catch(e){
+        showModal('Error', escapeHtml('Could not get explanation: '+(e.message||e)));
+      }
+    }
+
+    // Apply fix -> ask for revised_text
+    async function applyFix(idx){
+      const contract = el('result').textContent || '';
+      const flag = (window._flags||[])[idx];
+      if(!flag){ return; }
+      try{
+        showModal('Applying fix…', '<em>Asking GPT to revise the draft around this issue…</em>');
+        const sys = 'You are an editor for legal drafts. Revise the user-provided contract to address the flagged issue while keeping the rest intact. Return JSON {revised_text:string}. Keep formatting and numbering consistent.';
+        const usr = JSON.stringify({contract, flag}, null, 2);
+        const content = await callOpenAI({messages:[{role:'system',content:sys},{role:'user',content:usr}]});
+        let parsed; try{ parsed = JSON.parse(content);}catch{ parsed = {revised_text: content}; }
+        const revised = parsed.revised_text || content;
+        setResult(revised);
+        updateHashBadge(revised);
+        closeModal();
+      }catch(e){
+        showModal('Error', escapeHtml('Could not apply fix: '+(e.message||e)));
+      }
+    }
+
+    // Copy, PDF, Sign, Receipt
+    el('btnGenerate').addEventListener('click', generate);
+    el('btnCopy').addEventListener('click', ()=>{ const t=el('result').textContent; if(!t) return; navigator.clipboard.writeText(t).then(()=>alert('Copied to clipboard')); });
+    el('btnPDF').addEventListener('click', downloadPDF);
+    el('btnSign').addEventListener('click', signContract);
+    el('btnReceipt').addEventListener('click', downloadReceipt);
+
+    function downloadPDF(){
+      const { jsPDF } = window.jspdf || {};
+      if (!jsPDF) { alert('PDF library failed to load. Try again.'); return; }
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+      const margin = 46, maxWidth = 503;
+      const text = el('result').textContent || '';
+      const title = 'Service Agreement';
+      const hash = window._lastHash ? ('Hash (SHA‑256): ' + window._lastHash) : '';
+      doc.setFontSize(16); doc.text(title, margin, 54);
+      doc.setFontSize(10); if (hash) doc.text(hash, margin, 72);
+      doc.setFontSize(11);
+      const lines = doc.splitTextToSize(text, maxWidth);
+      let y = 92; const lh = 14;
+      for (const line of lines){ if (y>800){ doc.addPage(); y=54; } doc.text(line, margin, y); y+=lh; }
+      doc.save('Termsly-Agreement.pdf');
+    }
+
+    function signContract(){
+      if(!el('consent').checked){ alert('Tick the consent checkbox to sign electronically.'); return; }
+      const contract = el('result').textContent || '';
+      if(!contract){ alert('Generate the contract first.'); return; }
+      const sigA = el('sigA').value.trim(), sigB = el('sigB').value.trim();
+      if(!sigA && !sigB){ alert('Enter at least one typed signature name.'); return; }
+      if(!el('sigDate').value){ el('sigDate').value = localISODate(new Date()); }
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+      const when = new Date().toISOString();
+      const agent = navigator.userAgent;
+      const receipt = {
+        version:'termsly-audit-1',
+        partyA: el('partyA').value.trim(), partyB: el('partyB').value.trim(),
+        signatures:{ a:sigA||null, b:sigB||null, date: el('sigDate').value || null, consent: true },
+        contract_hash: window._lastHash || null,
+        timestamp_iso: when, timezone: tz, user_agent: agent,
+        page_url: window.location.href.split('#')[0]
+      };
+      window._audit = receipt;
+      el('auditCard').classList.remove('hidden');
+      el('auditPre').textContent = JSON.stringify(receipt, null, 2);
+      alert('Audit receipt created. You can now download it.');
+    }
+
+    function downloadReceipt(){
+      const data = window._audit || null;
+      if(!data){ alert('No receipt yet — sign the contract first.'); return; }
+      const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Termsly-Audit-Receipt.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 500);
+    }
+
+    // --- Share link & read-only mode ---
+    function baseURL(){
+      // Works for file:// and http(s)://
+      return window.location.href.split('#')[0].split('?')[0];
+    }
+
+    function shareLink(){
+      const contract = el('result').textContent || '';
+      if(!contract){ alert('Generate the contract first.'); return; }
+      const payload = {
+        contract,
+        flags: window._flags || [],
+        meta: {
+          partyA: el('partyA').value.trim(),
+          partyB: el('partyB').value.trim(),
+          startDate: el('startDate').value || null,
+          endDate: el('endDate').value || null,
+          sigA: el('sigA').value.trim() || null,
+          sigB: el('sigB').value.trim() || null,
+          sigDate: el('sigDate').value || null
+        },
+        hash: window._lastHash || null,
+        ts: new Date().toISOString()
+      };
+      // Base64-encode JSON safely for URL hash
+      const enc = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+      const url = `${baseURL()}?view=1#${enc}`;
+      showModal('Share link', `<input class="input" value="${escapeHtml(url)}" readonly />
+      <div class="note">Copy this link and send it to the counterparty. It opens as read‑only.</div>`);
+      (navigator.clipboard && navigator.clipboard.writeText(url)).catch(()=>{});
+      return url;
+    }
+
+    function inviteEmail(){
+      const link = shareLink();
+      const subject = encodeURIComponent('Please review and e‑sign our Termsly agreement');
+      const body = encodeURIComponent(`Hi,\n\nPlease review the agreement at the link below. It opens read‑only. Reply to confirm or sign in the app.\n\n${link}\n\nThanks,\n${el('partyA').value || '—'}`);
+      const href = `mailto:?subject=${subject}&body=${body}`;
+      setTimeout(()=>{ window.location.href = href; }, 250);
+    }
+
+    (function checkViewMode(){
+      const params = new URLSearchParams(location.search);
+      if(params.get('view')==='1' && location.hash.length>1){
+        try{
+          const json = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(1))))));
+          el('roBanner').classList.remove('hidden');
+          el('editStack').classList.add('hidden'); // hide editors
+          setResult(json.contract || '');
+          setFlags(json.flags || []);
+          window._lastHash = json.hash || null;
+          if(window._lastHash){ el('hashBadge').textContent = 'Hash: ' + window._lastHash.slice(0,16) + '…'; }
+        }catch(e){ console.warn('Bad share payload', e); }
+      }
+    })();
+
+    // Wire main buttons last
+    // (already wired for generate etc.)
+  </script>
+</body>
+</html>
